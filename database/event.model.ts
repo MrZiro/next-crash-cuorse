@@ -30,6 +30,7 @@ const EventSchema = new Schema<IEvent>(
     },
     slug: {
       type: String,
+      required: [true, 'Slug is required'],
       unique: true,
       lowercase: true,
       trim: true,
@@ -113,9 +114,17 @@ const EventSchema = new Schema<IEvent>(
 EventSchema.pre('save', function () {
   const event = this as IEvent;
 
-  // Generate slug only if title changed or document is new
-  if (event.isModified('title') || event.isNew) {
+  // Generate slug if title changed, document is new, or slug is missing
+  if (event.isModified('title') || event.isNew || !event.slug) {
+    if (!event.title || event.title.trim() === '') {
+      throw new Error('Title is required to generate slug');
+    }
     event.slug = generateSlug(event.title);
+    
+    // Ensure slug is not empty after generation
+    if (!event.slug || event.slug.trim() === '') {
+      throw new Error('Unable to generate valid slug from title');
+    }
   }
 
   // Normalize date to ISO format if it's not already

@@ -37,7 +37,7 @@ const BookingSchema = new Schema<IBooking>(
 );
 
 // Pre-save hook to validate events exists before creating booking
-BookingSchema.pre('save', async function (next) {
+BookingSchema.pre('save', async function () {
   const booking = this as IBooking;
 
   // Only validate eventId if it's new or modified
@@ -50,13 +50,17 @@ BookingSchema.pre('save', async function (next) {
         error.name = 'ValidationError';
         throw error;
       }
-    } catch {
-      const validationError = new Error('Invalid events ID format or database error');
-      validationError.name = 'ValidationError';
-      throw validationError;
+    } catch (error) {
+      // Re-throw ValidationError instances unchanged to preserve specific error messages
+      if (error instanceof Error && error.name === 'ValidationError') {
+        throw error;
+      }
+      // Only create generic error for actual database/connection errors
+      const databaseError = new Error('Invalid event ID format or database error');
+      databaseError.name = 'ValidationError';
+      throw databaseError;
     }
   }
-
 });
 
 // Create index on eventId for faster queries
